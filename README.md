@@ -1,1 +1,2 @@
 # genAi
+TRAINING 10
