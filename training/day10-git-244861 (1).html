@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 10 · Git & GitHub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F6FA; --surface:#FFFFFF; --ink:#16223D; --muted:#56627A; --line:#D8DEE9;
+  --rules:#5E6E8C; --learn:#0E7C7B; --gen:#5B3FD9; --agent:#B7791F;
+  --rules-soft:#E4E8F0; --learn-soft:#D9F0EF; --gen-soft:#E7E2FB; --agent-soft:#F7EBD3;
+  --ok:#1F7A3D; --bad:#B42318;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10172A; --surface:#18213A; --ink:#E8ECF5; --muted:#A3AEC4; --line:#2C3756;
+    --rules:#9AA9C6; --learn:#3CC2BF; --gen:#9C88FF; --agent:#E9B44C;
+    --rules-soft:#243050; --learn-soft:#123B3D; --gen-soft:#2A2456; --agent-soft:#3D3018;
+    --ok:#5BD08A; --bad:#FF8A80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10172A; --surface:#18213A; --ink:#E8ECF5; --muted:#A3AEC4; --line:#2C3756;
+  --rules:#9AA9C6; --learn:#3CC2BF; --gen:#9C88FF; --agent:#E9B44C;
+  --rules-soft:#243050; --learn-soft:#123B3D; --gen-soft:#2A2456; --agent-soft:#3D3018;
+  --ok:#5BD08A; --bad:#FF8A80;
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","Atkinson Hyperlegible",system-ui,sans-serif;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gen);outline-offset:2px}
+
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.bar h1{font-size:20px;font-weight:800;margin-right:auto}
+.clock{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.clock output{font:700 22px "Bricolage Grotesque",sans-serif;min-width:64px;text-align:right}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:15px}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav{max-width:1180px;margin:0 auto;padding:0 20px 10px;display:flex;gap:6px;overflow-x:auto}
+nav a{flex:1 0 auto;text-decoration:none;color:var(--muted);border-radius:10px;padding:8px 12px;font-size:15px;border:1px solid transparent;white-space:nowrap}
+nav a b{color:var(--ink);font-weight:700;margin-right:6px}
+nav a[aria-current="page"]{background:var(--bg);border-color:var(--line);color:var(--ink)}
+nav a.now::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--agent);margin-left:8px;vertical-align:middle}
+
+main{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+section{display:none}
+section.on{display:block}
+.lead{font-size:clamp(30px,4.4vw,52px);font-weight:800;letter-spacing:-.01em;max-width:18ch}
+.sub{color:var(--muted);max-width:62ch;margin:12px 0 24px}
+
+/* ELIZA */
+.duo{display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
+.chat{height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px}
+.msg{max-width:80%;padding:10px 14px;border-radius:14px;font-size:17px}
+.msg.u{align-self:flex-end;background:var(--gen);color:#fff;border-bottom-right-radius:4px}
+.msg.e{align-self:flex-start;background:var(--rules-soft);border-bottom-left-radius:4px;font-family:ui-monospace,Consolas,monospace;font-size:16px}
+.msg .rule{display:block;margin-top:6px;font-family:"Atkinson Hyperlegible",sans-serif;font-size:13px;color:var(--muted)}
+.chat.reveal .rule{display:block}
+.chat:not(.reveal) .rule{display:none}
+.ask{display:flex;gap:8px;margin-top:12px}
+.ask input{flex:1;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:10px 16px;font:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{border:1px dashed var(--line);background:transparent;border-radius:999px;padding:4px 12px;font-size:15px}
+.panel h3{font-size:22px;margin-bottom:8px}
+.panel ol,.panel ul{padding-left:20px;margin:8px 0}
+
+/* Timeline */
+.eras{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px}
+.era{border-radius:8px;padding:6px 10px;font-size:14px;font-weight:700}
+.era.r{background:var(--rules-soft);color:var(--rules)}
+.era.l{background:var(--learn-soft);color:var(--learn)}
+.era.g{background:var(--gen-soft);color:var(--gen)}
+.era.a{background:var(--agent-soft);color:var(--agent)}
+.track-wrap{overflow-x:auto;padding-bottom:6px}
+.track{display:grid;grid-template-columns:repeat(15,minmax(64px,1fr));gap:4px;min-width:900px;position:relative}
+.track::before{content:"";position:absolute;left:0;right:0;top:27px;height:4px;background:var(--line);border-radius:2px}
+.dot{position:relative;background:none;border:0;padding:0 0 4px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.dot i{width:22px;height:22px;border-radius:50%;margin-top:18px;border:4px solid var(--surface);box-shadow:0 0 0 2px var(--c);background:var(--surface);transition:transform .15s}
+.dot span{font:700 15px "Bricolage Grotesque",sans-serif;color:var(--muted)}
+.dot[aria-pressed="true"] i{background:var(--c);transform:scale(1.35)}
+.dot[aria-pressed="true"] span{color:var(--ink)}
+.detail{display:grid;grid-template-columns:auto 1fr;gap:28px;margin-top:22px;align-items:start}
+.year{font:800 clamp(64px,10vw,128px)/0.9 "Bricolage Grotesque",sans-serif;color:var(--c);letter-spacing:-.03em}
+.detail h3{font-size:clamp(26px,3vw,36px);margin-bottom:6px}
+.who{color:var(--muted);margin:0 0 12px}
+.say{border-left:4px solid var(--c);padding:6px 0 6px 14px;margin:14px 0 0;color:var(--ink)}
+.say b{display:block;font-size:14px;color:var(--muted)}
+.navrow{display:flex;gap:8px;margin-top:18px;align-items:center}
+.navrow small{color:var(--muted)}
+
+/* Hands-on */
+.groups{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+.grp{border-radius:14px;padding:14px;border:2px solid var(--line);background:var(--surface)}
+.grp b{font-family:"Bricolage Grotesque",sans-serif;font-size:20px;display:block}
+.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:14px;padding:16px 0;border-top:1px solid var(--line)}
+.steps li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 17px "Bricolage Grotesque",sans-serif}
+.steps li.done::before{content:"✓";background:var(--ok)}
+.steps h3{font-size:21px;margin-bottom:4px}
+.steps p{margin:4px 0;color:var(--muted)}
+.steps .t{font-size:14px;color:var(--agent);font-weight:700}
+.prompt{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;font-family:ui-monospace,Consolas,monospace;font-size:15px;white-space:pre-wrap;color:var(--ink)}
+.prompt .btn{position:absolute;top:8px;right:8px;font-family:"Atkinson Hyperlegible",sans-serif;font-size:13px;padding:3px 10px}
+.check{margin-top:6px;font-size:15px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:16px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--bg)}
+td[contenteditable]{background:var(--surface)}
+
+/* Concept map */
+.mapgrid{display:grid;grid-template-columns:1.1fr 1fr;gap:24px;align-items:center}
+svg.map{width:100%;height:auto;max-height:520px}
+svg.map g{cursor:pointer}
+svg.map g:focus{outline:none}
+svg.map g:focus-visible rect{stroke-width:5}
+svg.map text{font-family:"Bricolage Grotesque",sans-serif;font-weight:700}
+.def h3{font-size:34px}
+.def .ex{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.def .ex div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.def .ex b{display:block;font-size:14px;color:var(--muted)}
+
+/* Quiz */
+.q{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+.q h3{font-size:24px;margin-bottom:12px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px}
+.opt.right{border-color:var(--ok);color:var(--ok);font-weight:700}
+.opt.wrong{border-color:var(--bad);color:var(--bad)}
+.why{margin:10px 0 0;color:var(--muted);display:none}
+.q.answered .why{display:block}
+.score{font:800 28px "Bricolage Grotesque",sans-serif}
+
+@media (max-width:820px){
+  .duo,.mapgrid,.detail{grid-template-columns:1fr}
+  .groups{grid-template-columns:1fr}
+  .eras{display:none}
+  body{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Day 2 additions */
+.linkcard{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+a.btn{text-decoration:none;display:inline-block}
+.neuron{display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:center}
+.inp{display:grid;gap:12px}
+.in{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.in .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tog{border:2px solid var(--line);background:var(--bg);border-radius:999px;padding:4px 14px;font-weight:700;min-width:70px}
+.tog[aria-pressed="true"]{background:var(--learn);border-color:var(--learn);color:#fff}
+.in label{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--muted);margin-top:8px}
+.in input[type=range]{flex:1;accent-color:var(--gen)}
+.in output{font-variant-numeric:tabular-nums;min-width:38px;text-align:right;color:var(--ink);font-weight:700}
+.core{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;text-align:center;background:var(--gen-soft);border:3px solid var(--gen);font:700 15px "Bricolage Grotesque",sans-serif;color:var(--gen)}
+.core b{display:block;font-size:34px}
+.result{border-radius:16px;padding:20px;text-align:center;font:800 clamp(26px,3vw,38px)/1.1 "Bricolage Grotesque",sans-serif;border:3px solid}
+.result.go{border-color:var(--ok);color:var(--ok);background:var(--learn-soft)}
+.result.stay{border-color:var(--bad);color:var(--bad);background:var(--rules-soft)}
+.result small{display:block;font:400 15px "Atkinson Hyperlegible",sans-serif;color:var(--muted);margin-top:8px}
+.bars{display:grid;gap:6px;margin-top:14px}
+.barrow{display:grid;grid-template-columns:90px 1fr 48px;gap:8px;align-items:center;font-size:14px}
+.track2{height:14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;position:relative;overflow:hidden}
+.track2::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--line)}
+.fill{position:absolute;top:0;bottom:0;border-radius:8px}
+.scen{width:100%;border-collapse:collapse;min-width:560px}
+.scen td,.scen th{text-align:center}
+.scen td:first-child,.scen th:first-child{text-align:left}
+.pick{border:2px solid var(--line);background:var(--bg);border-radius:999px;padding:2px 12px;font-size:15px}
+.pick.go{border-color:var(--ok);color:var(--ok);font-weight:700}
+.pick.stay{border-color:var(--bad);color:var(--bad);font-weight:700}
+.match{font-weight:700}
+.match.y{color:var(--ok)} .match.n{color:var(--bad)}
+svg.net{width:100%;height:auto;max-height:460px}
+svg.net g.col{cursor:pointer}
+svg.net g.col:focus{outline:none}
+svg.net g.col:focus-visible rect.hit{stroke:var(--gen);stroke-width:3}
+svg.net text{font-family:"Bricolage Grotesque",sans-serif;font-weight:700}
+.cmp th:first-child{width:28%}
+.tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700}
+@media (max-width:820px){.neuron{grid-template-columns:1fr}.core{margin:0 auto}}
+
+.chipsent{display:flex;flex-wrap:wrap;gap:8px;font-size:clamp(20px,2.4vw,28px);font-family:"Bricolage Grotesque",sans-serif;font-weight:700;margin:10px 0}
+.w{border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:6px 12px;position:relative;transition:background .2s,border-color .2s}
+.w sup{position:absolute;top:-10px;right:-6px;font:700 12px "Atkinson Hyperlegible",sans-serif;background:var(--ink);color:var(--bg);border-radius:999px;padding:1px 6px}
+.w.sel{border-color:var(--gen);background:var(--gen);color:#fff}
+.tok{display:inline-block;border-radius:6px;padding:2px 4px;margin:2px 1px;font-family:ui-monospace,Consolas,monospace;font-size:17px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:14px;text-align:left}
+.card b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:19px;margin-bottom:4px}
+.card .ans{display:none;margin-top:8px;font-weight:700}
+.card.open .ans{display:block}
+.tree{display:grid;gap:14px}
+.tree .row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.node{border:3px solid var(--c);background:var(--surface);border-radius:14px;padding:12px 14px;text-align:left}
+.node b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:20px;color:var(--c)}
+.node[aria-pressed="true"]{background:var(--c);color:#fff}
+.node[aria-pressed="true"] b{color:#fff}
+canvas{width:100%;max-width:560px;height:auto;border-radius:14px;border:1px solid var(--line);display:block}
+.hidden{display:none}
+
+svg.chart{width:100%;height:auto;max-height:320px}
+svg.chart text{font-family:"Atkinson Hyperlegible",sans-serif;font-size:13px}
+.loop{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.loop .node{text-align:center}
+@media (max-width:820px){.loop{grid-template-columns:1fr 1fr}}
+
+/* Professional polish */
+.panel,.q,.card,.grp,.def .ex div,.node{box-shadow:0 1px 2px rgba(16,24,40,.05),0 10px 28px -16px rgba(16,24,40,.22)}
+:root[data-theme="dark"] .panel{box-shadow:none}
+section.on{animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.eyebrow{font:700 13px/1 "Atkinson Hyperlegible",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--gen);margin:0 0 14px;display:flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:28px;height:3px;border-radius:2px;background:var(--gen)}
+.progress{height:3px;background:var(--line)}
+.progress i{display:block;height:100%;background:var(--gen);transition:width .3s}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:40px;padding-top:20px;border-top:1px solid var(--line)}
+.pager button{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 16px;text-align:left;min-width:180px}
+.pager button small{display:block;color:var(--muted);font-size:13px}
+.pager button b{font-family:"Bricolage Grotesque",sans-serif;font-size:18px}
+.pager .next{text-align:right;margin-left:auto}
+.takeaway{margin-top:26px;border-radius:16px;padding:18px 20px;background:var(--ink);color:var(--bg);display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.takeaway b{font:800 13px "Atkinson Hyperlegible",sans-serif;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
+.takeaway p{margin:0;font-size:19px}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:36px;align-items:start}
+.hero h2{font-size:clamp(40px,6vw,76px);font-weight:800;letter-spacing:-.02em;line-height:1}
+.hero .promise{font-size:20px;color:var(--muted);margin:18px 0 0;max-width:46ch}
+.outcomes{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.outcomes li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.outcomes li::before{content:"✓";width:26px;height:26px;border-radius:50%;background:var(--learn-soft);color:var(--learn);display:grid;place-items:center;font-weight:700}
+.agenda{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:30px}
+.agenda a{display:block;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;transition:border-color .15s,transform .15s}
+.agenda a:hover{border-color:var(--gen);transform:translateY(-2px)}
+.agenda a span{display:block;font:800 24px "Bricolage Grotesque",sans-serif;color:var(--gen)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:22px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat b{display:block;font:800 clamp(28px,3vw,38px)/1 "Bricolage Grotesque",sans-serif;color:var(--c,var(--gen))}
+.stat span{display:block;color:var(--muted);font-size:15px;margin-top:6px}
+.toolchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.toolchips span{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;background:var(--surface)}
+#probs .track2::after{display:none}
+@media (max-width:820px){.agenda{grid-template-columns:1fr 1fr}.hero{grid-template-columns:1fr}.takeaway{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){section.on{animation:none}}
+
+.chipsent{display:flex;flex-wrap:wrap;gap:8px;font-size:clamp(20px,2.4vw,28px);font-family:"Bricolage Grotesque",sans-serif;font-weight:700;margin:10px 0}
+.w{border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:6px 12px;position:relative;transition:background .2s,border-color .2s}
+.w sup{position:absolute;top:-10px;right:-6px;font:700 12px "Atkinson Hyperlegible",sans-serif;background:var(--ink);color:var(--bg);border-radius:999px;padding:1px 6px}
+.w.sel{border-color:var(--gen);background:var(--gen);color:#fff}
+.tok{display:inline-block;border-radius:6px;padding:2px 4px;margin:2px 1px;font-family:ui-monospace,Consolas,monospace;font-size:17px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:14px;text-align:left}
+.card b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:19px;margin-bottom:4px}
+.card .ans{display:none;margin-top:8px;font-weight:700}
+.card.open .ans{display:block}
+.tree{display:grid;gap:14px}
+.tree .row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.node{border:3px solid var(--c);background:var(--surface);border-radius:14px;padding:12px 14px;text-align:left}
+.node b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:20px;color:var(--c)}
+.node[aria-pressed="true"]{background:var(--c);color:#fff}
+.node[aria-pressed="true"] b{color:#fff}
+canvas{width:100%;max-width:560px;height:auto;border-radius:14px;border:1px solid var(--line);display:block}
+.hidden{display:none}
+
+details.deeper{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:0 22px}
+details.deeper summary{cursor:pointer;padding:16px 0;font:700 19px "Bricolage Grotesque",sans-serif;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.deeper summary::-webkit-details-marker{display:none}
+details.deeper summary::after{content:"+";font-size:26px;color:var(--gen)}
+details.deeper[open] summary::after{content:"−"}
+details.deeper .body{padding-bottom:20px}
+details.deeper .body p{max-width:78ch;margin:0 0 12px}
+details.deeper .body h4{font:700 17px "Bricolage Grotesque",sans-serif;margin:16px 0 6px}
+.papers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:14px}
+a.paper{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--gen);border-radius:12px;padding:12px 14px;background:var(--surface)}
+a.paper:hover{border-color:var(--gen)}
+a.paper b{display:block;font-size:16px}
+a.paper span{color:var(--muted);font-size:14px}
+a.paper span::after{content:" ↗"}
+figure.fig{margin:22px 0 0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+figure.fig svg{width:100%;height:auto;display:block}
+figure.fig svg text{font-family:"Atkinson Hyperlegible",system-ui,sans-serif;fill:var(--ink)}
+figure.fig svg .t-m{fill:var(--muted)}
+figure.fig svg .t-h{font-family:"Bricolage Grotesque",sans-serif;font-weight:700}
+figcaption{color:var(--muted);font-size:15px;margin-top:12px}
+figcaption b{color:var(--ink)}
+
+.term{border-bottom:2px dotted var(--gen);cursor:help;text-decoration:none;color:inherit}
+.term:focus-visible{outline:2px solid var(--gen);outline-offset:2px;border-radius:3px}
+#pop{position:absolute;z-index:50;max-width:340px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 16px 40px -12px rgba(16,24,40,.35);font-size:16px;line-height:1.45;display:none}
+#pop b{display:block;font:800 18px "Bricolage Grotesque",sans-serif;color:var(--gen);margin-bottom:4px}
+#pop i{display:block;color:var(--muted);margin-top:8px;font-style:normal;font-size:14px}
+#pop i::before{content:"Example: ";font-weight:700}
+.gsearch{width:100%;max-width:480px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:10px 18px;font:inherit;margin-bottom:18px}
+.glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.gitem{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.gitem b{display:block;font:800 19px "Bricolage Grotesque",sans-serif;color:var(--gen);margin-bottom:4px}
+.gitem p{margin:0}
+.gitem i{display:block;color:var(--muted);font-style:normal;font-size:15px;margin-top:8px}
+.gitem i::before{content:"Example: ";font-weight:700}
+.gitem.hit{border-color:var(--gen);box-shadow:0 0 0 3px var(--gen-soft)}
+.arch{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start;margin-top:34px}
+.arch figure{margin:0;background:#FFFFFF;border:1px solid var(--line);border-radius:16px;padding:14px}
+.arch svg{width:100%;height:auto;display:block}
+.arch svg g[data-g]{cursor:pointer}
+.arch svg g[data-g]:hover rect,.arch svg g[data-g]:focus rect{stroke:#5B3FD9;stroke-width:3}
+.arch svg g[data-g]:focus{outline:none}
+.arch figcaption{color:#56627A}
+.arch figcaption a{color:#5B3FD9}
+@media (max-width:820px){.arch{grid-template-columns:1fr}}
+nav a{padding:8px 10px;font-size:14px}
+pre.code{position:relative;background:#0F172A;color:#E2E8F0;border-radius:14px;padding:16px 18px;margin:12px 0;overflow:auto;font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}
+pre.code .btn{position:absolute;top:10px;right:10px;font:13px "Atkinson Hyperlegible",sans-serif;padding:3px 10px;background:#1E293B;color:#E2E8F0;border-color:#334155}
+.fname{display:inline-block;font:700 13px ui-monospace,Consolas,monospace;background:var(--gen-soft);color:var(--gen);border-radius:8px;padding:3px 10px;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar"><h1>Day 10 · Git & GitHub</h1></div>
+  <nav aria-label="Sections"><a href="#overview">Overview</a><a href="#story"><b>1</b>The problem</a><a href="#what"><b>2</b>What is Git</a><a href="#git-github"><b>3</b>Git vs GitHub</a><a href="#why"><b>4</b>Why use it</a><a href="#words"><b>5</b>Six words</a><a href="#flow"><b>6</b>How it works</a><a href="#playground"><b>7</b>Playground</a><a href="#install"><b>8</b>1 · Install</a><a href="#config"><b>9</b>2 · Set up</a><a href="#ssh"><b>10</b>3 · SSH key</a><a href="#sample1"><b>11</b>4 · First repo</a><a href="#sample2"><b>12</b>5 · Change & undo</a><a href="#branch"><b>13</b>6 · Branch</a><a href="#github"><b>14</b>7 · Push (SSH)</a><a href="#branch-gh"><b>15</b>7b · Branches on GitHub</a><a href="#clone"><b>16</b>8 · Clone & pull</a><a href="#ignore"><b>17</b>9 · .gitignore</a><a href="#errors"><b>18</b>Common errors</a><a href="#cheat"><b>19</b>Cheat sheet</a><a href="#quiz"><b>20</b>Quiz</a><a href="#glossary"><b>21</b>Glossary</a></nav>
+  <div class="progress"><i id="prog"></i></div>
+</header>
+<main>
+<section id="s-overview">
+  <div class="hero">
+    <div><p class="eyebrow">Tools · Version control · Day 10</p><h2>Git: a time machine for your projects.</h2><p class="promise">What Git is, why every developer uses it, how to install and set it up with an SSH key from the start, and a full sample: first repo, undo, branch, push to GitHub, clone.</p><div class="toolchips"><span>Git</span><span>GitHub</span><span>VS Code</span><span>PowerShell</span></div></div>
+    <div class="panel"><h3 style="margin-bottom:14px">By the end of this session you can</h3><ul class="outcomes"><li>Explain Git vs GitHub</li><li>Install and configure Git</li><li>Set up an SSH key for GitHub</li><li>Make commits, undo and branch</li><li>Push to GitHub, clone and pull</li><li>Keep secrets out with .gitignore</li></ul></div>
+  </div>
+  <div class="agenda"><a href="#story"><span>01</span>The problem</a><a href="#what"><span>02</span>What is Git</a><a href="#git-github"><span>03</span>Git vs GitHub</a><a href="#why"><span>04</span>Why use it</a><a href="#words"><span>05</span>Six words</a><a href="#flow"><span>06</span>How it works</a><a href="#playground"><span>07</span>Playground</a><a href="#install"><span>08</span>1 · Install</a><a href="#config"><span>09</span>2 · Set up</a><a href="#ssh"><span>10</span>3 · SSH key</a><a href="#sample1"><span>11</span>4 · First repo</a><a href="#sample2"><span>12</span>5 · Change & undo</a><a href="#branch"><span>13</span>6 · Branch</a><a href="#github"><span>14</span>7 · Push (SSH)</a><a href="#branch-gh"><span>15</span>7b · Branches on GitHub</a><a href="#clone"><span>16</span>8 · Clone & pull</a><a href="#ignore"><span>17</span>9 · .gitignore</a><a href="#errors"><span>18</span>Common errors</a><a href="#cheat"><span>19</span>Cheat sheet</a><a href="#quiz"><span>20</span>Quiz</a><a href="#glossary"><span>21</span>Glossary</a></div>
+</section>
+<style>.duo>.panel{min-width:0}.cmp code{word-break:break-word}.fig+.cards{margin-top:16px}.say strong{font-weight:700}.pg{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}@media(max-width:820px){.pg{grid-template-columns:1fr}}.zone{border:2px dashed var(--line);border-radius:14px;padding:12px;min-height:150px;background:var(--bg)}.zone h4{margin:0 0 8px}.fileb{display:inline-block;padding:6px 10px;margin:4px;border-radius:8px;border:2px solid var(--gen);background:var(--gen-soft);font-family:ui-monospace,monospace;font-size:14px}.fileb.m{border-color:var(--agent);background:var(--agent-soft)}.commitb{display:block;padding:6px 10px;margin:4px 0;border-radius:8px;border:2px solid var(--ok);font-family:ui-monospace,monospace;font-size:13px}.pgterm{background:#0f172a;color:#e2e8f0;border-radius:12px;padding:12px 14px;font-family:ui-monospace,monospace;font-size:14px;min-height:60px;white-space:pre-wrap;margin-top:12px}.pgbtns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}</style>
+<section id="s-story">
+  <h2 class="lead">The problem: final_v2_FINAL_really.docx</h2>
+  <p class="sub">Every one of us has done this.</p>
+  <div class="duo"><div class="panel"><h3>Without Git</h3><p style="font-family:ui-monospace,monospace;line-height:2">report.docx<br>report_v2.docx<br>report_v2_final.docx<br>report_v2_FINAL_sir_comments.docx<br>report_final_REALLY.docx</p><p class="who">Which one is the latest? What changed? Who changed it?</p></div>
+<div class="panel"><h3>With Git</h3><p style="font-family:ui-monospace,monospace;line-height:2">report.docx  (one file)<br>└ history:<br>&nbsp;&nbsp;a1f3 Add introduction · Jit · Mon<br>&nbsp;&nbsp;b7c2 Fix totals · Sita · Tue<br>&nbsp;&nbsp;c9d4 Add sir’s comments · Ram · Wed</p><p class="who">One file. Full history. Go back to any version.</p></div></div>
+  <div class="takeaway"><b>Key takeaway</b><p>Git replaces “save as v2, v3, final” with one folder and a clean history.</p></div>
+</section>
+
+<section id="s-what">
+  <h2 class="lead">What is Git? A time machine for your project.</h2>
+  <p class="sub">Git takes snapshots of your folder whenever you say so. Each snapshot has a message and a date.</p>
+  <figure class="fig"><svg viewBox="0 0 900 200" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+<line x1="60" y1="100" x2="840" y2="100" stroke="var(--line)" stroke-width="4"/>
+<circle cx="110" cy="100" r="22" fill="var(--ok-soft,var(--bg))" stroke="var(--ok)" stroke-width="3"/><text x="110" y="105" text-anchor="middle" class="t-h" font-size="13">a1f</text><text x="110" y="150" text-anchor="middle" class="t-m" font-size="13">Start project</text><text x="110" y="65" text-anchor="middle" class="t-m" font-size="12">Sun</text><circle cx="280" cy="100" r="22" fill="var(--ok-soft,var(--bg))" stroke="var(--ok)" stroke-width="3"/><text x="280" y="105" text-anchor="middle" class="t-h" font-size="13">b7c</text><text x="280" y="150" text-anchor="middle" class="t-m" font-size="13">Add PDF loader</text><text x="280" y="65" text-anchor="middle" class="t-m" font-size="12">Mon</text><circle cx="450" cy="100" r="22" fill="var(--ok-soft,var(--bg))" stroke="var(--ok)" stroke-width="3"/><text x="450" y="105" text-anchor="middle" class="t-h" font-size="13">c9d</text><text x="450" y="150" text-anchor="middle" class="t-m" font-size="13">Add chatbot</text><text x="450" y="65" text-anchor="middle" class="t-m" font-size="12">Tue</text><circle cx="620" cy="100" r="22" fill="var(--ok-soft,var(--bg))" stroke="var(--ok)" stroke-width="3"/><text x="620" y="105" text-anchor="middle" class="t-h" font-size="13">d2e</text><text x="620" y="150" text-anchor="middle" class="t-m" font-size="13">Fix bug</text><text x="620" y="65" text-anchor="middle" class="t-m" font-size="12">Wed</text><circle cx="790" cy="100" r="22" fill="var(--ok-soft,var(--bg))" stroke="var(--ok)" stroke-width="3"/><text x="790" y="105" text-anchor="middle" class="t-h" font-size="13">e5f</text><text x="790" y="150" text-anchor="middle" class="t-m" font-size="13">Add UI</text><text x="790" y="65" text-anchor="middle" class="t-m" font-size="12">Thu</text>
+<text x="450" y="190" text-anchor="middle" class="t-m" font-size="12">You can jump back to any dot.</text></svg><figcaption>Figure 1 · Each dot is a commit (snapshot). Git remembers all of them.</figcaption></figure>
+  <div class="takeaway"><b>Key takeaway</b><p>Git = snapshots of your project over time.</p></div>
+</section>
+
+<section id="s-git-github">
+  <h2 class="lead">Git vs GitHub.</h2>
+  <p class="sub">They sound the same, but they are different things.</p>
+  <div class="tablewrap"><table class="cmp"><thead><tr><th></th><th>Git</th><th>GitHub</th></tr></thead><tbody>
+<tr><th>What</th><td>A program on your laptop</td><td>A website (github.com)</td></tr>
+<tr><th>Job</th><td>Saves snapshots and history</td><td>Stores your repository online, for sharing and backup</td></tr>
+<tr><th>Needs internet?</th><td>No</td><td>Yes</td></tr>
+<tr><th>Cost</th><td>Free, open source</td><td>Free for personal and public/private repos</td></tr>
+<tr><th>Analogy</th><td>Your camera</td><td>Your Google Photos album</td></tr>
+<tr><th>Others like it</th><td>—</td><td>GitLab, Bitbucket</td></tr></tbody></table></div>
+  <div class="takeaway"><b>Key takeaway</b><p>Git works on your laptop. GitHub keeps a copy online so others can see and help.</p></div>
+</section>
+
+<section id="s-why">
+  <h2 class="lead">Why does everyone use Git?</h2>
+  <p class="sub">Every software company, every AI project, every open-source model uses it.</p>
+  <div class="cards"><div class="card"><b>1 · Undo mistakes</b>Broke your code? Go back to yesterday’s version in one command.</div>
+<div class="card"><b>2 · See what changed</b>Exactly which lines changed, when and why.</div>
+<div class="card"><b>3 · Work as a team</b>Five people on one project without emailing zip files.</div>
+<div class="card"><b>4 · Try ideas safely</b>Branches let you experiment without touching the working version.</div>
+<div class="card"><b>5 · Backup</b>Laptop stolen? Your code is on GitHub.</div>
+<div class="card"><b>6 · Your portfolio</b>Employers in Nepal and abroad check your GitHub profile.</div></div>
+<p class="say" style="--c:var(--learn)"><b>Example</b>Ollama, ChromaDB, LangChain and the code for Llama are all on GitHub. You download them with <code>git clone</code>.</p>
+  <div class="takeaway"><b>Key takeaway</b><p>Git = undo + history + teamwork + backup + portfolio.</p></div>
+</section>
+
+<section id="s-words">
+  <h2 class="lead">Six words you’ll hear every day.</h2>
+  <p class="sub">Learn these and you can follow any Git tutorial.</p>
+  <div class="tablewrap"><table class="cmp"><thead><tr><th>Word</th><th>Meaning</th><th>Real-life analogy</th></tr></thead><tbody>
+<tr><th>Repository (repo)</th><td>Project folder tracked by Git</td><td>A photo album</td></tr>
+<tr><th>Commit</th><td>A saved snapshot with a message</td><td>One photo with a caption</td></tr>
+<tr><th>Staging area</th><td>Changes chosen for the next commit</td><td>People lining up for the photo</td></tr>
+<tr><th>Branch</th><td>A separate line of work</td><td>A copy of the album to try a new layout</td></tr>
+<tr><th>Push / Pull</th><td>Send to / get from GitHub</td><td>Upload / download the album</td></tr>
+<tr><th>Clone</th><td>Download a whole repo with history</td><td>Copying a friend’s whole album</td></tr></tbody></table></div>
+  <div class="takeaway"><b>Key takeaway</b><p>Repo, commit, staging, branch, push/pull, clone.</p></div>
+</section>
+
+<section id="s-flow">
+  <h2 class="lead">How it works: three places.</h2>
+  <p class="sub">Every change moves left to right.</p>
+  <figure class="fig"><svg viewBox="0 0 900 230" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+<rect x="20" y="60" width="190" height="80" rx="10" fill="var(--bg)" stroke="var(--agent)" stroke-width="2"/><text x="115.0" y="97.0" text-anchor="middle" class="t-h" font-size="15">Working folder</text><text x="115.0" y="116.0" text-anchor="middle" class="t-m" font-size="12">files you edit</text><rect x="270" y="60" width="190" height="80" rx="10" fill="var(--bg)" stroke="var(--gen)" stroke-width="2"/><text x="365.0" y="97.0" text-anchor="middle" class="t-h" font-size="15">Staging area</text><text x="365.0" y="116.0" text-anchor="middle" class="t-m" font-size="12">ready to save</text><rect x="520" y="60" width="170" height="80" rx="10" fill="var(--bg)" stroke="var(--ok)" stroke-width="2"/><text x="605.0" y="97.0" text-anchor="middle" class="t-h" font-size="15">Local repo</text><text x="605.0" y="116.0" text-anchor="middle" class="t-m" font-size="12">commits on laptop</text><rect x="740" y="60" width="140" height="80" rx="10" fill="var(--bg)" stroke="var(--learn)" stroke-width="2"/><text x="810.0" y="97.0" text-anchor="middle" class="t-h" font-size="15">GitHub</text><text x="810.0" y="116.0" text-anchor="middle" class="t-m" font-size="12">online copy</text>
+<line x1="210" y1="90" x2="268" y2="90" stroke="var(--muted)" stroke-width="2" marker-end="url(#ah2)"/><line x1="460" y1="90" x2="518" y2="90" stroke="var(--muted)" stroke-width="2" marker-end="url(#ah2)"/><line x1="690" y1="90" x2="738" y2="90" stroke="var(--muted)" stroke-width="2" marker-end="url(#ah2)"/><line x1="738" y1="120" x2="692" y2="120" stroke="var(--muted)" stroke-width="2" marker-end="url(#ah2)" stroke-dasharray="5 4"/>
+<text x="239" y="80" text-anchor="middle" class="t-m" font-size="12">git add</text><text x="489" y="80" text-anchor="middle" class="t-m" font-size="12">git commit</text><text x="714" y="80" text-anchor="middle" class="t-m" font-size="12">push</text><text x="714" y="140" text-anchor="middle" class="t-m" font-size="12">pull</text>
+<text x="450" y="200" text-anchor="middle" class="t-m" font-size="13">edit → git add → git commit → git push</text></svg><figcaption>Figure 2 · The everyday Git loop.</figcaption></figure>
+  <div class="takeaway"><b>Key takeaway</b><p>Edit, add, commit, push. That’s 90% of Git.</p></div>
+</section>
+
+<section id="s-playground">
+  <h2 class="lead">Playground: try the loop.</h2>
+  <p class="sub">Click the buttons in order and watch the files move. Nothing to install.</p>
+  <div class="pgbtns"><button class="btn" id="pgEdit">✏️ Edit a file</button><button class="btn" id="pgAdd">git add .</button><button class="btn" id="pgCommit">git commit</button><button class="btn" id="pgPush">git push</button><button class="btn" id="pgReset">Reset</button></div>
+<div class="pg" style="grid-template-columns:repeat(4,1fr)"><div class="zone"><h4>Working folder</h4><div id="zW"></div></div><div class="zone"><h4>Staging area</h4><div id="zS"></div></div><div class="zone"><h4>Local repo</h4><div id="zR"></div></div><div class="zone"><h4>GitHub</h4><div id="zG"></div></div></div>
+<div class="pgterm" id="pgTerm">$ git status
+nothing to commit, working tree clean</div>
+  <div class="takeaway"><b>Key takeaway</b><p>Changed files wait in the working folder until you add them, then commit, then push.</p></div>
+</section>
+
+<section id="s-install">
+  <h2 class="lead">Step 1 · Install Git.</h2>
+  <p class="sub">Windows. Takes 2 minutes. Skip if <code>git --version</code> already works (Day 5).</p>
+  <ol class="steps" id="steps"><li><div><h3>Download</h3><p>Go to <b>git-scm.com</b> → Download for Windows → run the installer. Keep all the default options and click Next.</p><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Or install with one command</h3><p>Open PowerShell and run:</p><pre class="code">winget install --id Git.Git -e<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Check it works</h3><p>Close and reopen the terminal (or VS Code), then:</p><pre class="code">git --version<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Mac / Linux</h3><p>Mac: <code>xcode-select --install</code>. Ubuntu: <code>sudo apt install git</code>.</p><label class="check"><input type="checkbox"> Done</label></div></li></ol><p class="say" style="--c:var(--learn)"><b>Example</b>You should see something like <code>git version 2.47.1.windows.1</code>. Any version number is fine.</p>
+  <div class="takeaway"><b>Key takeaway</b><p>One installer, keep the defaults, check with git --version.</p></div>
+</section>
+
+<section id="s-config">
+  <h2 class="lead">Step 2 · Tell Git who you are.</h2>
+  <p class="sub">Do this once per laptop. Your name goes on every commit.</p>
+  <ol class="steps" id="steps"><li><div><h3>Your name</h3><p>Use your real name.</p><pre class="code">git config --global user.name &quot;Jit Bahadur&quot;<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Your email</h3><p>Use the same email you will use on GitHub.</p><pre class="code">git config --global user.email &quot;you@example.com&quot;<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Name the main branch “main”</h3><p>Matches GitHub’s default.</p><pre class="code">git config --global init.defaultBranch main<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Check</h3><p>Shows your settings.</p><pre class="code">git config --global --list<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li></ol>
+  <div class="takeaway"><b>Key takeaway</b><p>Name + email once. Every commit you make is signed with them.</p></div>
+</section>
+
+<section id="s-ssh">
+  <h2 class="lead">Step 3 · GitHub account + SSH key (RSA).</h2>
+  <p class="sub">Do this once per laptop, before any push. From now on every GitHub URL we use starts with git@github.com.</p>
+  <figure class="fig"><svg viewBox="0 0 900 170" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+<rect x="20" y="45" width="220" height="80" rx="10" fill="var(--bg)" stroke="var(--agent)" stroke-width="2"/><text x="130.0" y="82.0" text-anchor="middle" class="t-h" font-size="15">Your laptop</text><text x="130.0" y="101.0" text-anchor="middle" class="t-m" font-size="12">private key id_rsa 🔑 (secret)</text><rect x="660" y="45" width="220" height="80" rx="10" fill="var(--bg)" stroke="var(--learn)" stroke-width="2"/><text x="770.0" y="82.0" text-anchor="middle" class="t-h" font-size="15">GitHub</text><text x="770.0" y="101.0" text-anchor="middle" class="t-m" font-size="12">public key id_rsa.pub 🔒</text>
+<line x1="240" y1="70" x2="658" y2="70" stroke="var(--muted)" stroke-width="2" marker-end="url(#ah4)"/><line x1="658" y1="105" x2="242" y2="105" stroke="var(--muted)" stroke-width="2" marker-end="url(#ah4)"/>
+<text x="450" y="60" text-anchor="middle" class="t-m" font-size="13">git push: “I am Jit” + signed with private key</text>
+<text x="450" y="125" text-anchor="middle" class="t-m" font-size="13">GitHub checks with the public key → ✅ allowed</text></svg><figcaption>Figure · The private key never leaves your laptop. GitHub only keeps the public half.</figcaption></figure><div class="duo"><div class="panel"><h3>Why we need it</h3><ul>
+<li><strong>No passwords:</strong> GitHub stopped accepting account passwords for git push in 2021. You need a key or token.</li>
+<li><strong>Safer:</strong> the secret key stays on your laptop; nothing secret is sent over the internet.</li>
+<li><strong>Faster:</strong> no login popup on every push or clone.</li>
+<li><strong>Reusable:</strong> the same key works for servers (AWS, VPS) and GitLab.</li></ul>
+<p class="say" style="--c:var(--learn)"><b>Example</b>Lock and key: you give GitHub the lock (public key, safe to share) and keep the key (private key, never share).</p></div>
+<div class="panel"><h3>Steps (PowerShell / Git Bash)</h3><p style="margin:6px 0">0 · Create a free account at <strong>github.com</strong> with the same email as Step 2.</p><span class="fname">1 · Create the key · press Enter 3 times (default file, optional passphrase)</span><pre class="code">ssh-keygen -t rsa -b 4096 -C &quot;you@example.com&quot;<button class="btn copy">Copy</button></pre><span class="fname">2 · Copy the PUBLIC key (Mac: pbcopy < ~/.ssh/id_rsa.pub)</span><pre class="code">Get-Content $HOME\.ssh\id_rsa.pub | Set-Clipboard<button class="btn copy">Copy</button></pre><p style="margin:6px 0">3 · GitHub → <strong>Settings → SSH and GPG keys → New SSH key</strong> → paste → Add.</p><span class="fname">4 · Test · type yes the first time</span><pre class="code">ssh -T git@github.com<button class="btn copy">Copy</button></pre><p class="say" style="--c:var(--ok)"><b>You should see</b>Hi YOUR-USERNAME! You've successfully authenticated, but GitHub does not provide shell access.</p></div></div>
+<p class="say" style="--c:var(--rules)"><b>Never</b>share or upload id_rsa (no .pub). Only the .pub file goes to GitHub. Newer option: ssh-keygen -t ed25519 -C "you@example.com" (shorter key, same steps).</p>
+  <div class="takeaway"><b>Key takeaway</b><p>Public key on GitHub, private key on your laptop: secure pushes with no password.</p></div>
+</section>
+
+<section id="s-sample1">
+  <h2 class="lead">Step 4 · Your first repository.</h2>
+  <p class="sub">Open VS Code → File → Open Folder → make a new folder <b>my-first-repo</b> → Terminal → New Terminal.</p>
+  <ol class="steps" id="steps"><li><div><h3>Start tracking the folder</h3><p>Creates a hidden .git folder. This is the time machine.</p><pre class="code">git init<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Create a file</h3><p>In VS Code create <b>notes.txt</b> and type: <i>Day 10: learning Git</i>. Save.</p><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>See what Git sees</h3><p>notes.txt is red = untracked.</p><pre class="code">git status<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Stage it</h3><p>Move it to the staging area.</p><pre class="code">git add notes.txt<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Commit it</h3><p>Save the snapshot with a message.</p><pre class="code">git commit -m &quot;Add notes&quot;<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>See the history</h3><p>One line per commit.</p><pre class="code">git log --oneline<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li></ol><p class="say" style="--c:var(--ok)"><b>You should see</b>a1b2c3d (HEAD -> main) Add notes</p><p class="say" style="--c:var(--gen)"><b>Example</b>In VS Code’s left bar, the <strong>Source Control</strong> icon shows the same thing with buttons: + to stage, ✓ to commit.</p>
+  <div class="takeaway"><b>Key takeaway</b><p>init once, then add + commit for every snapshot.</p></div>
+</section>
+
+<section id="s-sample2">
+  <h2 class="lead">Step 5 · Change, compare, undo.</h2>
+  <p class="sub">The real power: see changes and go back.</p>
+  <ol class="steps" id="steps"><li><div><h3>Change the file</h3><p>Add a line to notes.txt: <i>Git saves snapshots.</i> Save.</p><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>See exactly what changed</h3><p>Green = added lines, red = removed.</p><pre class="code">git diff<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Commit the change</h3><p>Two commits now.</p><pre class="code">git commit -am &quot;Add a line about snapshots&quot;<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Make a mistake on purpose</h3><p>Delete everything in notes.txt and save. Oh no!</p><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Undo it</h3><p>Brings back the last committed version.</p><pre class="code">git restore notes.txt<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Look at an old version</h3><p>Replace a1b2c3d with your first commit’s ID.</p><pre class="code">git show a1b2c3d:notes.txt<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li></ol>
+  <div class="takeaway"><b>Key takeaway</b><p>git diff shows changes; git restore undoes unsaved mistakes.</p></div>
+</section>
+
+<section id="s-branch">
+  <h2 class="lead">Step 6 · Branches: create, switch, merge.</h2>
+  <p class="sub">A branch is a safe copy of your project’s timeline. Try anything there; main stays working.</p>
+  <figure class="fig"><svg viewBox="0 0 900 190" xmlns="http://www.w3.org/2000/svg">
+<line x1="60" y1="70" x2="840" y2="70" stroke="var(--ok)" stroke-width="4"/><text x="40" y="75" text-anchor="end" class="t-m" font-size="12">main</text>
+<path d="M260 70 C300 140, 340 140, 380 140 L560 140 C600 140, 640 70, 680 70" fill="none" stroke="var(--gen)" stroke-width="4"/><text x="470" y="170" text-anchor="middle" class="t-m" font-size="12">feature/greeting</text>
+<circle cx="120" cy="70" r="14" fill="var(--bg)" stroke="var(--ok)" stroke-width="3"/><circle cx="260" cy="70" r="14" fill="var(--bg)" stroke="var(--ok)" stroke-width="3"/><circle cx="680" cy="70" r="14" fill="var(--bg)" stroke="var(--ok)" stroke-width="3"/><circle cx="800" cy="70" r="14" fill="var(--bg)" stroke="var(--ok)" stroke-width="3"/><circle cx="420" cy="140" r="14" fill="var(--bg)" stroke="var(--gen)" stroke-width="3"/><circle cx="520" cy="140" r="14" fill="var(--bg)" stroke="var(--gen)" stroke-width="3"/>
+<text x="260" y="45" text-anchor="middle" class="t-m" font-size="12">git switch -c</text><text x="680" y="45" text-anchor="middle" class="t-m" font-size="12">git merge</text></svg><figcaption>Figure 3 · Create a branch, commit on it, merge it back into main.</figcaption></figure><div class="cards">
+<div class="card"><b>When to create one</b>New feature, bug fix, experiment, or any change you’re not sure about.</div>
+<div class="card"><b>Rule 1</b>Never work directly on <code>main</code> in a team. main = always working.</div>
+<div class="card"><b>Rule 2</b>One branch = one task. Small branches merge easily.</div>
+<div class="card"><b>Rule 3</b>Commit before switching branches, or Git will stop you.</div></div>
+<div class="duo" style="margin-top:16px"><div class="panel"><h3>Naming branches</h3><div class="tablewrap"><table class="cmp"><thead><tr><th>Type</th><th>Example</th></tr></thead><tbody>
+<tr><td>New feature</td><td><code>feature/pdf-upload</code></td></tr><tr><td>Bug fix</td><td><code>fix/vat-rounding</code></td></tr><tr><td>Documentation</td><td><code>docs/readme-setup</code></td></tr><tr><td>Experiment</td><td><code>exp/gemma-vs-llama</code></td></tr></tbody></table></div>
+<p class="who">lowercase · words joined with - · no spaces · short and clear</p>
+<h3 style="margin-top:12px">Check a name</h3><input id="bn" class="gsearch" placeholder="type a branch name, e.g. feature/login" style="width:100%"><p id="bnRes" class="who" style="margin-top:6px"></p></div>
+<div class="panel"><h3>Three ways to create</h3><div class="tablewrap"><table class="cmp"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>git switch -c feature/greeting</code></td><td>Create <b>and</b> move to it (recommended)</td></tr>
+<tr><td><code>git branch feature/greeting</code></td><td>Create only; you stay where you are</td></tr>
+<tr><td><code>git checkout -b feature/greeting</code></td><td>Older way, same as switch -c (you’ll see it in tutorials)</td></tr></tbody></table></div>
+<p class="say" style="--c:var(--learn)"><b>Example</b>VS Code: click the branch name in the bottom-left corner → <strong>Create new branch</strong> → type the name.</p></div></div><ol class="steps" id="steps"><li><div><h3>See your branches</h3><p>The * marks where you are.</p><pre class="code">git branch<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Create and switch</h3><p>Your new branch starts as an exact copy of main.</p><pre class="code">git switch -c feature/greeting<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Check where you are</h3><p>Should say: On branch feature/greeting</p><pre class="code">git status<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Change and commit on the branch</h3><p>Add <i>Namaste!</i> to notes.txt, save, then:</p><pre class="code">git commit -am &quot;Add greeting&quot;<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Go back to main</h3><p>Open notes.txt: no Namaste. main is untouched.</p><pre class="code">git switch main<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Merge the branch into main</h3><p>Now main has Namaste too.</p><pre class="code">git merge feature/greeting<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Delete the finished branch</h3><p>Safe: Git refuses if it isn’t merged yet.</p><pre class="code">git branch -d feature/greeting<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>See the picture</h3><p>History as a graph.</p><pre class="code">git log --oneline --graph --all<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li></ol>
+  <div class="takeaway"><b>Key takeaway</b><p>switch -c to create, commit on the branch, switch back, merge, delete.</p></div>
+</section>
+
+<section id="s-github">
+  <h2 class="lead">Step 7 · Push to GitHub over SSH.</h2>
+  <p class="sub">Back up and share your repository.</p>
+  <ol class="steps" id="steps"><li><div><h3>Create an empty repo</h3><p>On GitHub click <b>+ → New repository</b> → name <b>my-first-repo</b> → Public → <b>don’t</b> tick “Add README” → Create.</p><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Copy the SSH URL</h3><p>On the new repo page click the <b>SSH</b> tab (not HTTPS). It looks like git@github.com:YOUR-USERNAME/my-first-repo.git</p><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Connect your folder</h3><p>Paste your own SSH URL.</p><pre class="code">git remote add origin git@github.com:YOUR-USERNAME/my-first-repo.git<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Push</h3><p>No password, no popup: your SSH key from Step 3 proves it’s you.</p><pre class="code">git push -u origin main<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Refresh GitHub</h3><p>Your notes.txt and commit history are online.</p><label class="check"><input type="checkbox"> Done</label></div></li></ol><p class="say" style="--c:var(--gen)"><b>Example</b>Check which URL a repo uses with <code>git remote -v</code>. It should start with <strong>git@github.com:</strong>.</p>
+  <div class="takeaway"><b>Key takeaway</b><p>Always copy the SSH URL. remote add once, then git push every time.</p></div>
+</section>
+
+<section id="s-branch-gh">
+  <h2 class="lead">Step 7b · Branches on GitHub.</h2>
+  <p class="sub">Share a branch, review it with a pull request, then merge.</p>
+  <ol class="steps" id="steps"><li><div><h3>Create a new branch</h3><p></p><pre class="code">git switch -c feature/readme<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Add a file and commit</h3><p>Create README.md with one line about your project, then:</p><pre class="code">git add README.md; git commit -m &quot;Add README&quot;<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Push the branch to GitHub</h3><p>-u links it, so next time plain git push works.</p><pre class="code">git push -u origin feature/readme<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Open a pull request</h3><p>GitHub shows a yellow bar <b>Compare & pull request</b> → click → add a description → <b>Create pull request</b>.</p><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Merge on GitHub</h3><p>Teammate reviews → <b>Merge pull request</b> → <b>Delete branch</b>.</p><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Update your laptop</h3><p>Get the merged main and clean up.</p><pre class="code">git switch main; git pull; git branch -d feature/readme<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li></ol><div class="tablewrap" style="margin-top:12px"><table class="cmp"><thead><tr><th>Other useful branch commands</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>git branch -a</code></td><td>List local and GitHub branches</td></tr>
+<tr><td><code>git fetch; git switch feature/x</code></td><td>Get a teammate’s branch and work on it</td></tr>
+<tr><td><code>git push origin --delete feature/x</code></td><td>Delete a branch on GitHub</td></tr>
+<tr><td><code>git branch -m new-name</code></td><td>Rename the current branch</td></tr></tbody></table></div>
+<p class="say" style="--c:var(--gen)"><b>Example</b>Team day: <code>git pull</code> on main → <code>git switch -c fix/login</code> → commit → <code>git push -u origin fix/login</code> → pull request → review → merge.</p>
+  <div class="takeaway"><b>Key takeaway</b><p>Push the branch, open a pull request, merge on GitHub, pull main.</p></div>
+</section>
+
+<section id="s-clone">
+  <h2 class="lead">Step 8 · Clone and pull (SSH).</h2>
+  <p class="sub">Download any public project, and keep it up to date.</p>
+  <ol class="steps" id="steps"><li><div><h3>Go to a parent folder</h3><p>Don’t clone inside my-first-repo.</p><pre class="code">cd ..<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Clone a real project with SSH</h3><p>GitHub → Code → <b>SSH</b> tab → copy. For example, the official Ollama Python library:</p><pre class="code">git clone git@github.com:ollama/ollama-python.git<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Look inside</h3><p>Full history comes with it.</p><pre class="code">cd ollama-python; git log --oneline -5<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li><li><div><h3>Get updates later</h3><p>Downloads new commits from GitHub.</p><pre class="code">git pull<button class="btn copy">Copy</button></pre><label class="check"><input type="checkbox"> Done</label></div></li></ol><p class="say" style="--c:var(--learn)"><b>Example</b>Team workflow every morning: <code>git pull</code> → work → <code>git add .</code> → <code>git commit -m "..."</code> → <code>git push</code>.</p>
+  <div class="takeaway"><b>Key takeaway</b><p>clone once, pull often.</p></div>
+</section>
+
+<section id="s-ignore">
+  <h2 class="lead">Step 9 · .gitignore: what never to upload.</h2>
+  <p class="sub">Secrets and big folders must stay off GitHub.</p>
+  <div class="duo"><div class="panel"><h3>Create a file named <code>.gitignore</code> in the repo</h3><span class="fname">.gitignore · for our RAG project from Day 9</span><pre class="code">.venv/
+__pycache__/
+.env
+chroma_db/
+*.log<button class="btn copy">Copy</button></pre></div><div class="panel"><h3>Why</h3><ul><li><b>.env</b>: API keys and passwords. Bots scan GitHub for leaked keys within minutes.</li><li><b>.venv/</b>: hundreds of MB; anyone can recreate it from requirements.txt.</li><li><b>chroma_db/</b>: generated data; rebuild it with 02_index.py.</li></ul></div></div><p class="say" style="--c:var(--gen)"><b>Example</b>GitHub has ready-made templates: when creating a repo, choose <strong>Add .gitignore → Python</strong>.</p>
+  <div class="takeaway"><b>Key takeaway</b><p>Never commit secrets, virtual environments or generated data.</p></div>
+</section>
+
+<section id="s-errors">
+  <h2 class="lead">Common errors and fixes.</h2>
+  <p class="sub">You will see these. Don’t panic.</p>
+  <div class="tablewrap"><table class="cmp"><thead><tr><th>Message</th><th>Meaning</th><th>Fix</th></tr></thead><tbody>
+<tr><td><code>'git' is not recognized</code></td><td>Git not installed or terminal opened before install</td><td>Install, then close and reopen the terminal / VS Code</td></tr>
+<tr><td><code>Please tell me who you are</code></td><td>Name/email not set</td><td>Run the two <code>git config</code> commands from Step 2</td></tr>
+<tr><td><code>not a git repository</code></td><td>You’re in the wrong folder</td><td><code>cd</code> into your project, or run <code>git init</code></td></tr>
+<tr><td><code>nothing to commit</code></td><td>No changes, or you forgot to save the file</td><td>Save the file (Ctrl+S), then <code>git status</code></td></tr>
+<tr><td>Push asks for a username/password</td><td>Remote uses an HTTPS URL</td><td><code>git remote set-url origin git@github.com:YOUR-USERNAME/REPO.git</code></td></tr>
+<tr><td><code>Your local changes would be overwritten</code></td><td>Switching branch with unsaved/uncommitted work</td><td>Commit first (<code>git commit -am "wip"</code>), then switch</td></tr>
+<tr><td><code>rejected ... fetch first</code></td><td>GitHub has commits you don’t have</td><td><code>git pull</code> then <code>git push</code></td></tr>
+<tr><td><code>Permission denied (publickey)</code></td><td>SSH key not added to GitHub, or wrong key</td><td>Repeat Step 3, then <code>ssh -T git@github.com</code></td></tr>
+<tr><td><code>remote origin already exists</code></td><td>You already connected it</td><td><code>git remote -v</code> to check; skip that step</td></tr></tbody></table></div>
+  <div class="takeaway"><b>Key takeaway</b><p>Read the message: Git usually tells you what to do next.</p></div>
+</section>
+
+<section id="s-cheat">
+  <h2 class="lead">Cheat sheet.</h2>
+  <p class="sub">Ten commands cover almost everything.</p>
+  <div class="tablewrap"><table class="cmp"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>git init</code></td><td>Start tracking a folder</td></tr><tr><td><code>git status</code></td><td>What changed?</td></tr><tr><td><code>git add .</code></td><td>Stage all changes</td></tr>
+<tr><td><code>git commit -m "msg"</code></td><td>Save a snapshot</td></tr><tr><td><code>git log --oneline</code></td><td>Show history</td></tr><tr><td><code>git diff</code></td><td>Show line changes</td></tr>
+<tr><td><code>git restore file</code></td><td>Undo unsaved changes</td></tr><tr><td><code>git switch -c name</code></td><td>New branch</td></tr><tr><td><code>git merge name</code></td><td>Bring a branch into the current one</td></tr><tr><td><code>git push</code> / <code>git pull</code></td><td>Upload / download</td></tr><tr><td><code>git clone url</code></td><td>Download a repo</td></tr></tbody></table></div>
+<div style="margin-top:16px"><div class="tablewrap"><table><thead><tr><th>Step</th><th>Done?</th><th>Problem</th><th>Fix</th></tr></thead><tbody id="board"></tbody></table></div><div class="navrow"><button class="btn" id="addRow">Add row</button><button class="btn" id="clearBoard">Clear board</button><small>Click a cell to type. Saved in this browser only.</small></div></div>
+  <div class="takeaway"><b>Key takeaway</b><p>init · status · add · commit · log · diff · restore · switch · push/pull · clone.</p></div>
+</section>
+
+<section id="s-quiz"><h2 class="lead">Five quick questions.</h2><p class="sub">Vote first, then click to reveal.</p><div id="quiz"></div><p class="score" id="score"></p></section>
+<section id="s-glossary">
+  <h2 class="lead">Every term, explained.</h2>
+  <p class="sub">Dotted-underlined words anywhere on this page open a short definition. Here is the full list. Type to filter.</p>
+  <input class="gsearch" id="gsearch" type="search" placeholder="Search terms, e.g. attention, token, diffusion" aria-label="Search the glossary">
+  <div class="glist" id="glist"></div>
+</section>
+
+</main>
+<script>
+const stages=["overview", "story", "what", "git-github", "why", "words", "flow", "playground", "install", "config", "ssh", "sample1", "sample2", "branch", "github", "branch-gh", "clone", "ignore", "errors", "cheat", "quiz", "glossary"],NAMES=["Overview", "The problem", "What is Git", "Git vs GitHub", "Why use it", "Six words", "How it works", "Playground", "1 · Install", "2 · Set up", "3 · SSH key", "4 · First repo", "5 · Change & undo", "6 · Branch", "7 · Push (SSH)", "7b · Branches on GitHub", "8 · Clone & pull", "9 · .gitignore", "Common errors", "Cheat sheet", "Quiz", "Glossary"];
+function show(){const h=(location.hash||"#"+stages[0]).slice(1);const id=stages.includes(h)?h:stages[0];
+  stages.forEach(s=>document.getElementById("s-"+s).classList.toggle("on",s===id));
+  document.querySelectorAll("nav a").forEach(a=>{if(a.getAttribute("href")==="#"+id)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  const pi=stages.indexOf(id);document.getElementById("prog").style.width=((pi+1)/stages.length*100)+"%";scrollTo(0,0)}
+stages.forEach((k,i)=>{const sec=document.getElementById("s-"+k);
+  if(i>0){const lead=sec.querySelector(".lead");if(lead){const e=document.createElement("p");e.className="eyebrow";e.textContent=String(i).padStart(2,"0")+" · "+NAMES[i];lead.before(e)}}
+  const pg=document.createElement("div");pg.className="pager";
+  if(i>0){const b=document.createElement("button");b.innerHTML=`<small>← Previous</small><b>${NAMES[i-1]}</b>`;b.onclick=()=>location.hash=stages[i-1];pg.appendChild(b)}
+  if(i<stages.length-1){const b=document.createElement("button");b.className="next";b.innerHTML=`<small>Next →</small><b>${NAMES[i+1]}</b>`;b.onclick=()=>location.hash=stages[i+1];pg.appendChild(b)}
+  sec.appendChild(pg)});
+show();
+addEventListener("hashchange",show);
+addEventListener("keydown",e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable)return;
+  const id=(location.hash||"#"+stages[0]).slice(1),i=Math.max(0,stages.indexOf(id));
+  if(e.key==="PageDown"){e.preventDefault();location.hash=stages[Math.min(i+1,stages.length-1)]}
+  if(e.key==="PageUp"){e.preventDefault();location.hash=stages[Math.max(i-1,0)]}
+  if(/^[0-9]$/.test(e.key)&&+e.key<stages.length)location.hash=stages[+e.key];
+  if(e.key==="f"&&!document.fullscreenElement)document.documentElement.requestFullscreen?.()});
+document.querySelectorAll("#steps input").forEach(c=>c.onchange=()=>c.closest("li").classList.toggle("done",c.checked));
+const board=document.getElementById("board"),BK="d10g2-board",BN=4,SEED=[["1 · Install", "", "", ""], ["2 · Config", "", "", ""], ["3 · SSH key", "", "", ""], ["4 · First repo", "", "", ""], ["5 · Undo", "", "", ""], ["6 · Branch", "", "", ""], ["7 · Push (SSH)", "", "", ""], ["7b · Pull request", "", "", ""], ["8 · Clone", "", "", ""]];
+function row(v){v=v||Array(BN).fill("");const tr=document.createElement("tr");v.forEach(t=>{const td=document.createElement("td");td.contentEditable="true";td.textContent=t;td.oninput=save;tr.appendChild(td)});board.appendChild(tr)}
+function save(){try{localStorage.setItem(BK,JSON.stringify([...board.rows].map(r=>[...r.cells].map(c=>c.textContent))))}catch{}}
+function load(){let d=null;try{d=JSON.parse(localStorage.getItem(BK))}catch{}board.innerHTML="";(d&&d.length?d:SEED).forEach(row)}
+load();
+document.getElementById("addRow").onclick=()=>{row();save()};
+document.getElementById("clearBoard").onclick=()=>{try{localStorage.removeItem(BK)}catch{}load()};
+const Q=[["What is Git?", ["A website", "A program that saves snapshots of your project", "A programming language", "A cloud drive"], 1, "GitHub is the website; Git is the program."], ["Correct order to save and upload a change?", ["commit → add → push", "add → commit → push", "push → add → commit", "init → push → add"], 1, "Edit, add, commit, push."], ["You deleted everything in notes.txt by mistake (not committed). Fix?", ["git init", "git restore notes.txt", "git push", "git clone"], 1, "restore brings back the last committed version."], ["Which should be in .gitignore?", ["README.md", "app.py", "The .env file with your API key", "requirements.txt"], 2, "Never upload secrets."], ["Why use a branch?", ["To delete history", "To try an idea without breaking main", "To upload faster", "To rename files"], 1, "Experiment safely, merge when ready."]];
+let sc=0,an=0;const quizEl=document.getElementById("quiz");
+Q.forEach((q,qi)=>{const box=document.createElement("div");box.className="q";box.innerHTML=`<h3>${qi+1}. ${q[0]}</h3><div class="opts"></div><p class="why">${q[3]}</p>`;
+  q[1].forEach((o,oi)=>{const b=document.createElement("button");b.className="opt";b.textContent=o;b.onclick=()=>{if(box.classList.contains("answered"))return;box.classList.add("answered");an++;if(oi===q[2])sc++;else b.classList.add("wrong");box.querySelectorAll(".opt")[q[2]].classList.add("right");if(an===Q.length)document.getElementById("score").textContent=`Room score: ${sc} of ${Q.length}`};box.querySelector(".opts").appendChild(b)});
+  quizEl.appendChild(box)});
+document.querySelectorAll(".copy").forEach(b=>b.onclick=async()=>{const t=b.parentElement.firstChild.textContent.trim();try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch{b.textContent="Select and copy"}setTimeout(()=>b.textContent="Copy",1600)});
+
+
+const bn=document.getElementById("bn"),bnr=document.getElementById("bnRes");bn.oninput=()=>{const v=bn.value.trim();if(!v){bnr.textContent="";return}
+const p=[];if(/\s/.test(v))p.push("no spaces");if(/[A-Z]/.test(v))p.push("use lowercase");if(/[~^:?*\[\\]|\.\.|^-|\/$|\.lock$/.test(v))p.push("Git doesn’t allow this character/pattern");if(!/^(feature|fix|docs|exp|hotfix|chore)\//.test(v))p.push("tip: start with feature/, fix/, docs/ or exp/");if(v.length>40)p.push("keep it short");
+bnr.innerHTML=p.length?"⚠️ "+p.join(" · "):"✅ Good name: <code>git switch -c "+v.replace(/</g,"&lt;")+"</code>"};
+const W=document.getElementById("zW"),Sg=document.getElementById("zS"),Rp=document.getElementById("zR"),G=document.getElementById("zG"),T=document.getElementById("pgTerm");
+let n=0,work=[],stage=[],local=[],remote=0;const FILES=["notes.txt","app.py","README.md"];
+function draw(){W.innerHTML=work.map(f=>`<span class="fileb m">${f} ✏️</span>`).join("");Sg.innerHTML=stage.map(f=>`<span class="fileb">${f}</span>`).join("");
+Rp.innerHTML=local.map((c,i)=>`<span class="commitb">${c}</span>`).join("");G.innerHTML=local.slice(0,remote).map(c=>`<span class="commitb">${c}</span>`).join("")}
+document.getElementById("pgEdit").onclick=()=>{const f=FILES[n%3];n++;if(!work.includes(f))work.push(f);T.textContent=`$ git status\nmodified: ${work.join(", ")}   (red: not staged)`;draw()};
+document.getElementById("pgAdd").onclick=()=>{if(!work.length){T.textContent="$ git add .\n(nothing changed — edit a file first)";return}stage=[...new Set([...stage,...work])];work=[];T.textContent=`$ git add .\nstaged: ${stage.join(", ")}   (green: ready to commit)`;draw()};
+document.getElementById("pgCommit").onclick=()=>{if(!stage.length){T.textContent="$ git commit -m \"...\"\nnothing to commit — use git add first";return}const id=Math.random().toString(16).slice(2,9);local.push(`${id} Update ${stage.join(", ")}`);T.textContent=`$ git commit -m "Update ${stage.join(", ")}"\n[main ${id}] ${stage.length} file(s) changed`;stage=[];draw()};
+document.getElementById("pgPush").onclick=()=>{if(remote===local.length){T.textContent="$ git push\nEverything up-to-date";return}const k=local.length-remote;remote=local.length;T.textContent=`$ git push\nTo github.com/you/my-first-repo.git\n   ${k} commit(s) uploaded  main -> main`;draw()};
+document.getElementById("pgReset").onclick=()=>{n=0;work=[];stage=[];local=[];remote=0;T.textContent="$ git status\nnothing to commit, working tree clean";draw()};draw();
+
+/* ---------- Glossary ---------- */
+const GL=[{"t": "Token", "a": ["tokens"], "d": "A small piece of text, such as a word, part of a word or a punctuation mark. Models read and write tokens, not whole words.", "e": "“unbelievably” → “un” + “believ” + “ably”.", "cs": false}, {"t": "Tokenizer", "a": ["tokenizers", "tokenise", "tokenize"], "d": "The tool that cuts text into tokens and gives each one a number (its token ID). Each model family has its own tokenizer.", "e": "The OpenAI Tokenizer shows how GPT models split your text.", "cs": false}, {"t": "Byte-pair encoding", "a": ["BPE"], "d": "A common way to build a tokenizer: start from single characters and repeatedly merge the most frequent neighbouring pair into a new token.", "e": "“t”+“h” → “th”, then “th”+“e” → “the”.", "cs": false}, {"t": "Vocabulary", "a": ["vocabularies"], "d": "The full list of tokens a model knows, usually 50,000 to 200,000 of them. At each step the model scores every token in its vocabulary.", "e": "GPT-2’s vocabulary has about 50,000 tokens.", "cs": false}, {"t": "Token ID", "a": ["token IDs"], "d": "The number a tokenizer assigns to each token, so the model can look it up.", "e": "“·love” might be token 3021 (illustrative).", "cs": false}, {"t": "Embedding", "a": ["embeddings", "word embedding"], "d": "A long list of numbers that represents a token’s meaning. Tokens with similar meanings get similar embeddings, so they sit close together on a ‘map of meaning’.", "e": "“momo” sits near “dumpling” and far from “cricket”.", "cs": false}, {"t": "Vector", "a": ["vectors"], "d": "Simply an ordered list of numbers. Embeddings, queries, keys and values are all vectors.", "e": "[0.12, −0.80, 0.33, …]", "cs": false}, {"t": "Parameter", "a": ["parameters"], "d": "A number inside the model that is adjusted during training: the weights and biases from Day 2. Model size is counted in parameters.", "e": "GPT-3 has 175 billion parameters.", "cs": false}, {"t": "Weight", "a": ["weights"], "d": "A learned number that says how strongly one input influences an output. Most of a model’s parameters are weights.", "e": "In the momo neuron, “hungry” had weight +2.", "cs": false}, {"t": "Layer", "a": ["layers"], "d": "One stage of processing in a neural network. Transformers stack many identical layers, each refining every token’s meaning.", "e": "GPT-3 stacks 96 layers.", "cs": false}, {"t": "Neural network", "a": ["neural networks"], "d": "A system of connected artificial neurons, arranged in layers, that learns patterns from examples by adjusting its weights.", "e": "Face unlock, Google Translate and ChatGPT all use neural networks.", "cs": false}, {"t": "Transformer", "a": ["Transformers"], "d": "The neural-network design from the 2017 paper “Attention Is All You Need”. It processes all tokens at once and uses attention to connect them. The T in GPT.", "e": "ChatGPT, Claude, Gemini, Llama and BERT are all Transformers.", "cs": false}, {"t": "Attention", "a": ["attention mechanism"], "d": "The step where each token looks at the other tokens and decides how much each one matters for its own meaning.", "e": "In “…because it was too tired”, “it” attends mostly to “animal”.", "cs": false}, {"t": "Self-attention", "a": [], "d": "Attention where a sentence attends to itself: every token compares with every other token in the same text.", "e": "Every word in your prompt checks every other word.", "cs": false}, {"t": "Query", "a": [], "d": "In attention, what a token is looking for. It is compared with the keys of all other tokens.", "e": "The query from “it” asks: who am I referring to?", "cs": true}, {"t": "Key", "a": [], "d": "In attention, a label each token offers, describing what it contains. Queries are matched against keys.", "e": "The key from “animal” says: I am a living thing.", "cs": true}, {"t": "Value", "a": [], "d": "In attention, the information a token passes on when it is a good match. The new meaning is a weighted mix of values.", "e": "“it” takes 62% of its new meaning from the value of “animal”.", "cs": true}, {"t": "Multi-head attention", "a": ["attention head", "attention heads"], "d": "Running several attention calculations side by side. Each head can learn a different kind of relationship, such as grammar or who-refers-to-whom.", "e": "Head A tracks meaning; head B tracks neighbouring words.", "cs": false}, {"t": "Masked attention", "a": ["masked", "Masked multi-head attention"], "d": "Attention where a token may only look at tokens before it, never ahead. Used in decoders so the model learns to predict the next word honestly.", "e": "When writing word 5, the model can see words 1–4 only.", "cs": false}, {"t": "Cross-attention", "a": ["encoder–decoder attention"], "d": "In the original Transformer, the decoder’s attention over the encoder’s output: the writer looking back at what the reader understood.", "e": "While writing German, the decoder looks at the English sentence.", "cs": false}, {"t": "Positional encoding", "a": ["position signal", "positional encodings", "Positional Encoding"], "d": "Information added to each token’s embedding that tells the model where the token sits in the sentence. Needed because attention alone ignores order.", "e": "Without it, “dog bites man” and “man bites dog” would look the same.", "cs": false}, {"t": "Feed-forward network", "a": ["feed forward", "feed-forward"], "d": "A small neural network inside each Transformer layer that processes every token separately after attention. Much of the model’s stored knowledge lives here.", "e": "Two weight layers with an activation in between.", "cs": false}, {"t": "Add & Norm", "a": ["Add & normalise", "residual connection", "layer normalisation", "normalise"], "d": "Two helper steps after each sub-layer. ‘Add’ (a residual connection) adds the input back so information is not lost. ‘Norm’ (layer normalisation) keeps the numbers in a stable range.", "e": "Like keeping your original notes while adding new ones.", "cs": false}, {"t": "Linear layer", "a": ["Linear"], "d": "A layer that turns the final vector into one raw score for every token in the vocabulary.", "e": "Scores for “Nepal”, “India”, “the”, …", "cs": true}, {"t": "Softmax", "a": [], "d": "A function that turns a list of raw scores into probabilities that add up to 100%.", "e": "Scores 5, 3, 1 → about 87%, 12%, 1%.", "cs": false}, {"t": "Probability", "a": ["probabilities"], "d": "How likely the model thinks each next token is, as a percentage.", "e": "“cold” 34%, “nice” 22% …", "cs": false}, {"t": "Temperature", "a": [], "d": "A setting that controls randomness. Low temperature almost always picks the top token; high temperature makes surprising picks more likely.", "e": "0.2 for factual answers, 1.0+ for creative writing.", "cs": false}, {"t": "Greedy decoding", "a": ["greedy"], "d": "Always choosing the single most likely next token. Predictable, but can sound repetitive.", "e": "Temperature close to 0 behaves like greedy decoding.", "cs": false}, {"t": "Top-p sampling", "a": ["top-p"], "d": "Choosing randomly, but only among the smallest group of tokens whose probabilities add up to p (for example 90%). Cuts off very unlikely words.", "e": "With top-p 0.9, “strange” (3%) may be excluded.", "cs": false}, {"t": "Autoregressive generation", "a": ["autoregressive"], "d": "Writing one token at a time, adding each new token to the input and running the model again.", "e": "A 500-token answer needs 500 passes through the model.", "cs": false}, {"t": "Context window", "a": ["context windows"], "d": "The maximum number of tokens a model can see at once: instructions, chat history, documents and its own answer together.", "e": "GPT-3: 2,048 tokens. Some current models: over 1 million.", "cs": false}, {"t": "Encoder", "a": ["encoders"], "d": "A Transformer part (or model family) that reads the whole text in both directions to understand it. Good for classifying and searching, not for writing.", "e": "BERT is an encoder.", "cs": false}, {"t": "Decoder", "a": ["decoders"], "d": "A Transformer part (or model family) that predicts the next token, looking only backwards. The family behind chatbots.", "e": "GPT, Claude, Gemini and Llama are decoders.", "cs": false}, {"t": "Encoder–decoder", "a": ["encoder-decoder"], "d": "A model with both parts: the encoder reads the input, the decoder writes the output. The original 2017 Transformer was built this way for translation.", "e": "T5 and BART.", "cs": false}, {"t": "RNN", "a": ["RNNs", "recurrent neural network"], "d": "Recurrent neural network: an older design that reads text one word at a time, passing a memory along. Slow to train and forgets long sentences.", "e": "Common in translation before 2017.", "cs": false}, {"t": "LSTM", "a": [], "d": "Long short-term memory, a 1997 improvement to RNNs that remembers longer. Still word by word.", "e": "Used in speech recognition in the 2010s.", "cs": false}, {"t": "GPU", "a": ["GPUs"], "d": "Graphics processing unit: a chip that does thousands of calculations in parallel. Ideal for training and running neural networks.", "e": "Large models train for months on thousands of GPUs.", "cs": false}, {"t": "Pre-training", "a": ["pretraining", "pre-trained"], "d": "The first and biggest training stage: predicting the next token across a huge amount of text. Gives knowledge and fluency.", "e": "Reading a large share of the public web, books and code.", "cs": false}, {"t": "Base model", "a": [], "d": "A model after pre-training only. It continues text but does not reliably follow instructions.", "e": "Asked a question, it may write more questions.", "cs": false}, {"t": "Fine-tuning", "a": ["fine-tune", "fine-tuned"], "d": "Extra training on a smaller, focused dataset to adapt a model to a task, style or domain.", "e": "Fine-tuning on a hospital’s discharge notes.", "cs": false}, {"t": "Instruction tuning", "a": [], "d": "Fine-tuning on many examples of requests paired with good answers, so the model learns to follow instructions.", "e": "“Summarise this:” → a good summary.", "cs": false}, {"t": "RLHF", "a": ["human feedback", "reinforcement learning from human feedback"], "d": "Reinforcement learning from human feedback: people rank model answers, a reward model learns their preferences, and the main model is trained to score well.", "e": "Used to make ChatGPT helpful and polite.", "cs": false}, {"t": "Reward model", "a": [], "d": "A separate model that learns to predict which answers people prefer. It guides RLHF training.", "e": "It scores answer B higher than answer A.", "cs": false}, {"t": "Masked language modelling", "a": [], "d": "BERT’s training task: hide about 15% of words and predict them from both sides.", "e": "“Nepal’s capital is [MASK]” → “Kathmandu”.", "cs": false}, {"t": "Diffusion model", "a": ["diffusion", "diffusion models"], "d": "An image generator that learns to remove noise step by step. It starts from random static and gradually forms an image that matches the prompt.", "e": "Stable Diffusion, DALL·E, Imagen.", "cs": false}, {"t": "Noise", "a": [], "d": "Random static added to an image. Diffusion models are trained to predict and remove it.", "e": "Like TV static covering a photo.", "cs": true}, {"t": "Latent diffusion", "a": [], "d": "Diffusion run on a compressed version of the image instead of every pixel, which makes it much faster. The idea behind Stable Diffusion.", "e": "Fits on an ordinary gaming graphics card.", "cs": false}, {"t": "Text encoder", "a": [], "d": "The part of an image generator that turns your prompt into a vector to steer the image.", "e": "CLIP turns “mountains at sunrise” into numbers.", "cs": false}, {"t": "CLIP", "a": [], "d": "An OpenAI model (2021) trained on image–caption pairs that links text and images. Widely used to guide image generators.", "e": "Matches the word “cat” with pictures of cats.", "cs": false}, {"t": "GAN", "a": ["GANs", "generative adversarial network"], "d": "Generative adversarial network (2014): a generator and a judge network compete, producing realistic images. The leading image method before diffusion.", "e": "thispersondoesnotexist.com", "cs": false}, {"t": "Open weights", "a": ["open-weight"], "d": "The trained model files are published, so you can download, run and fine-tune the model yourself. Not always fully open source.", "e": "Llama, Mistral, Qwen, Gemma.", "cs": false}, {"t": "Closed model", "a": ["closed models"], "d": "A model you can only use through the provider’s app or API; the weights are not published.", "e": "GPT, Claude, Gemini.", "cs": false}, {"t": "Open source", "a": [], "d": "Software released with its code under a licence that lets anyone use, change and share it. For AI, ideally including code, weights and training details.", "e": "Mistral 7B uses the Apache 2.0 licence.", "cs": false}, {"t": "Licence", "a": ["licences", "license"], "d": "The legal terms that say how you may use a model.", "e": "The Llama community licence has extra conditions for very large companies.", "cs": true}, {"t": "API", "a": ["APIs"], "d": "Application programming interface: a way for your software to send requests to a model and get answers, usually paid per token.", "e": "Your app sends a prompt to Claude’s API.", "cs": false}, {"t": "Quantisation", "a": ["quantised", "quantization"], "d": "Storing each weight with fewer bits (for example 4 instead of 16) so the model needs less memory, with a small loss in quality.", "e": "An 8B model shrinks from about 16 GB to about 5 GB.", "cs": false}, {"t": "Scaling laws", "a": [], "d": "The finding that model quality improves predictably as you add parameters, training data and computing power.", "e": "Kaplan et al., 2020; Chinchilla, 2022.", "cs": false}, {"t": "Multimodal", "a": ["multimodal model"], "d": "A model that can take in (and sometimes produce) more than one kind of data: text, images, audio or video.", "e": "Show Gemini a photo of a bill and ask questions about it.", "cs": false}, {"t": "Semantic search", "a": [], "d": "Searching by meaning rather than exact words, by comparing embeddings.", "e": "“cheap food Pokhara” finds “budget restaurants near Lakeside”.", "cs": false}, {"t": "RAG", "a": [], "d": "Retrieval-augmented generation: search your documents for relevant passages, then give them to the model to answer from. Chapter 3.", "e": "A chatbot that answers from your company handbook.", "cs": false}, {"t": "Hugging Face", "a": [], "d": "A website hosting hundreds of thousands of open models and datasets, each with a model card.", "e": "huggingface.co/models", "cs": false}, {"t": "Model card", "a": [], "d": "The information page for a model: who made it, what it is for, its licence and known limits.", "e": "The model card for bert-base-uncased.", "cs": false}, {"t": "Ollama", "a": [], "d": "A free tool that downloads and runs open-weight models on your own computer with one command.", "e": "ollama run llama3.2", "cs": false}, {"t": "LMArena", "a": [], "d": "A website where two anonymous models answer the same prompt and people vote, producing a public leaderboard.", "e": "lmarena.ai", "cs": false}, {"t": "Prompt", "a": ["prompts"], "d": "The text you give a model: your instructions, any context or examples, and the question.", "e": "“Summarise this email in 3 bullet points: …”", "cs": false}, {"t": "Prompt engineering", "a": [], "d": "The skill of writing and testing prompts so a model reliably produces what you need.", "e": "Rewriting a vague request into a clear, structured one.", "cs": false}, {"t": "System prompt", "a": ["system prompts", "system instructions", "system message"], "d": "Instructions set before the chat that shape every reply: role, tone, rules, language.", "e": "“You are a friendly tutor. Always answer in simple Nepali.”", "cs": false}, {"t": "User message", "a": ["user messages"], "d": "What the person types in a chat.", "e": "“What is inflation?”", "cs": false}, {"t": "Assistant message", "a": ["assistant messages"], "d": "The model’s reply in a chat. Earlier replies stay in the context window.", "e": "“Inflation is the rate at which prices rise…”", "cs": false}, {"t": "Max tokens", "a": ["max output tokens", "output length"], "d": "The upper limit on how many tokens the model may write in one reply. When reached, the answer simply stops.", "e": "Max tokens 20 cuts a long answer mid-sentence.", "cs": false}, {"t": "Stop sequence", "a": ["stop sequences"], "d": "A piece of text that makes the model stop writing as soon as it produces it.", "e": "Stop at “Day 3” to get only a 2-day plan.", "cs": false}, {"t": "Hallucination", "a": ["hallucinations", "hallucinate", "hallucinates"], "d": "When a model states something false or made up, confidently and fluently.", "e": "Inventing a book title or a wrong date.", "cs": false}, {"t": "Knowledge cutoff", "a": ["training cutoff"], "d": "The date after which the model saw no training data, so it may not know recent events unless it can search.", "e": "A model may not know last month’s news.", "cs": false}, {"t": "Grounding", "a": ["grounded"], "d": "Giving the model trusted source text and asking it to answer only from that.", "e": "Paste the leave policy, then ask about leave.", "cs": false}, {"t": "Sycophancy", "a": [], "d": "A model’s tendency to agree with the user or flatter them, even when the user is wrong.", "e": "“You’re right, 2 + 2 is 5.”", "cs": false}, {"t": "Zero-shot", "a": [], "d": "Asking a model to do a task with no examples, only instructions.", "e": "“Classify this review as positive or negative.”", "cs": false}, {"t": "One-shot", "a": [], "d": "Giving exactly one example of the task before the real input.", "e": "One labelled review, then the new review.", "cs": false}, {"t": "Few-shot", "a": ["few-shot prompting"], "d": "Giving a few examples of input and correct output in the prompt so the model copies the pattern.", "e": "Three labelled reviews, then the new one.", "cs": false}, {"t": "In-context learning", "a": [], "d": "A model picking up a new task from examples inside the prompt, without any retraining.", "e": "GPT-3 translating after seeing a few example pairs.", "cs": false}, {"t": "Persona", "a": ["personas", "role prompting"], "d": "A role you ask the model to play, which changes its vocabulary, depth and tone.", "e": "“You are an experienced HR manager.”", "cs": false}, {"t": "Delimiter", "a": ["delimiters"], "d": "Marks that separate parts of a prompt, such as triple quotes or XML-style tags.", "e": "Text between \"\"\" and \"\"\" is the article to summarise.", "cs": false}, {"t": "JSON", "a": [], "d": "A simple text format for structured data that software can read: keys and values in curly braces.", "e": "{\"name\": \"Ram\", \"amount\": 450}", "cs": false}, {"t": "Schema", "a": ["JSON schema"], "d": "A description of the exact fields and types an output must have.", "e": "Every order must have name, items, amount, payment.", "cs": false}, {"t": "Structured output", "a": [], "d": "Model output in a fixed, predictable format, such as a table or JSON, instead of free text.", "e": "A JSON list of orders ready to import.", "cs": false}, {"t": "Iterative refinement", "a": ["refinement"], "d": "Improving an output in small rounds, giving specific feedback each time.", "e": "“Shorter.” → “Add prices.” → “Use Nepali headings.”", "cs": false}, {"t": "Chain-of-thought", "a": ["chain of thought", "CoT"], "d": "Asking the model to show its reasoning step by step before the final answer, which improves multi-step problems.", "e": "“Let’s think step by step.”", "cs": false}, {"t": "Reasoning model", "a": ["reasoning models"], "d": "A model trained to think through a problem internally before answering. Slower, but stronger at maths, logic and code.", "e": "OpenAI o1 (2024) and later models.", "cs": false}, {"t": "Prompt chaining", "a": ["prompt chain", "chaining"], "d": "Splitting a big task into several prompts, where each output feeds the next.", "e": "Extract details → classify → draft reply.", "cs": false}, {"t": "Rubric", "a": ["rubrics"], "d": "A fixed list of criteria and a scoring scale used to judge outputs fairly.", "e": "Accuracy, clarity, Nepali quality, each scored 1–5.", "cs": false}, {"t": "Benchmark", "a": ["benchmarks"], "d": "A standard set of test questions used to compare models.", "e": "MMLU, a multiple-choice knowledge test.", "cs": false}, {"t": "Elo rating", "a": ["Elo"], "d": "A rating system from chess, used by Arena to rank models from head-to-head votes.", "e": "Win against a strong model and your rating rises more.", "cs": false}, {"t": "Leaderboard", "a": ["leaderboards"], "d": "A public ranking of models by a benchmark or by votes.", "e": "The Arena leaderboard.", "cs": false}, {"t": "Local model", "a": ["local models"], "d": "A model that runs on your own computer instead of a company’s servers. Private and free per use, but limited by your hardware.", "e": "llama3.2 running in Ollama on a laptop.", "cs": false}, {"t": "Endpoint", "a": ["endpoints"], "d": "A specific web address of an API that does one job.", "e": "http://localhost:11434/api/chat", "cs": false}, {"t": "Localhost", "a": [], "d": "The name your computer uses for itself. A service on localhost runs on your own machine.", "e": "Ollama listens on localhost, port 11434.", "cs": false}, {"t": "HTTP request", "a": ["HTTP"], "d": "A message sent to a web address, usually carrying JSON. Apps and scripts use requests to talk to APIs.", "e": "A POST request with the model name and messages.", "cs": false}, {"t": "Python", "a": [], "d": "A popular, beginner-friendly programming language, widely used for AI and data work.", "e": "python 01_first_call.py", "cs": false}, {"t": "pip", "a": [], "d": "Python’s package installer. It downloads libraries other people have written.", "e": "pip install ollama", "cs": false}, {"t": "Virtual environment", "a": ["venv"], "d": "A private folder of Python libraries for one project, so projects don’t clash.", "e": "python -m venv .venv", "cs": false}, {"t": "Pydantic", "a": [], "d": "A Python library that describes data shapes and checks that data matches them.", "e": "Order(name: str, amount: int)", "cs": false}, {"t": "Streaming", "a": [], "d": "Receiving a reply piece by piece as it is generated, instead of waiting for the whole answer.", "e": "\"stream\": false waits for the full reply.", "cs": false}, {"t": "Terminal", "a": ["command line", "PowerShell"], "d": "A text window where you type commands to your computer. VS Code has one built in (View → Terminal).", "e": "git --version", "cs": false}, {"t": "winget", "a": [], "d": "Windows’ built-in package manager: installs apps with one command.", "e": "winget install Git.Git", "cs": false}, {"t": "Homebrew", "a": ["brew"], "d": "The most popular package manager for macOS: installs tools with one command.", "e": "brew install git", "cs": false}, {"t": "PATH", "a": [], "d": "The list of folders your terminal searches for programs. If a tool is “not found”, it is usually missing from PATH or the terminal needs restarting.", "e": "Restart the terminal after installing.", "cs": false}, {"t": "Git", "a": [], "d": "Version-control software that records every change to your files, so you can go back and collaborate safely.", "e": "git commit -m \"Day 5\"", "cs": false}, {"t": "GitHub", "a": [], "d": "A website that stores Git repositories online, for backup, sharing and collaboration.", "e": "github.com/yourname/genai-course", "cs": false}, {"t": "Repository", "a": ["repo", "repos"], "d": "A project folder tracked by Git, with its full history of changes.", "e": "Your genai-course repository.", "cs": false}, {"t": "Commit", "a": ["commits"], "d": "A saved snapshot of your changes in Git, with a short message.", "e": "git commit -m \"Add prompt library\"", "cs": false}, {"t": "VS Code", "a": ["Visual Studio Code"], "d": "Microsoft’s free code editor, used in this course for prompts, Python and JSON files.", "e": "code --version", "cs": false}, {"t": "Extension", "a": ["extensions"], "d": "An add-on that gives VS Code new features.", "e": "The Python extension.", "cs": false}, {"t": "OpenAI-compatible API", "a": [], "d": "An API that accepts the same request format as OpenAI’s, so the same code can talk to different models.", "e": "Ollama at http://localhost:11434/v1", "cs": false}, {"t": "RAG", "a": ["retrieval-augmented generation", "Retrieval-Augmented Generation"], "d": "Retrieval-augmented generation: find the passages of your documents that match a question, add them to the prompt, and have the model answer from them.", "e": "A chatbot that answers HR questions from the company handbook.", "cs": false}, {"t": "Retrieval", "a": ["retrieve", "retrieved"], "d": "Finding the stored chunks most relevant to a question, usually by comparing embeddings.", "e": "The question about sick days retrieves the medical-leave paragraph.", "cs": false}, {"t": "Chunk", "a": ["chunks"], "d": "A small piece of a document stored and searched on its own: a paragraph, a page or a fixed number of words.", "e": "One paragraph of the handbook.", "cs": false}, {"t": "Chunking", "a": [], "d": "Splitting documents into chunks before embedding them. Chunk size and overlap strongly affect answer quality.", "e": "A 40-page policy split into 300-word chunks.", "cs": false}, {"t": "Chunk overlap", "a": ["overlap"], "d": "Words repeated at the end of one chunk and the start of the next, so a sentence cut at a boundary is not lost.", "e": "Chunks of 200 words with 30 words of overlap.", "cs": false}, {"t": "Embedding model", "a": ["embedding models"], "d": "A model that turns text into an embedding. It does not write text; it only measures meaning.", "e": "nomic-embed-text in Ollama, text-embedding-3-small from OpenAI.", "cs": false}, {"t": "Cosine similarity", "a": ["similarity"], "d": "A score for how closely two embeddings point in the same direction: near 1 means similar meaning, near 0 unrelated.", "e": "“sick” vs “medical leave”: high. “sick” vs “laptop”: low.", "cs": false}, {"t": "Vector database", "a": ["vector store", "vector stores", "vector databases"], "d": "A database built to store embeddings and quickly find the ones nearest to a query.", "e": "Chroma, FAISS, pgvector, Qdrant, Pinecone.", "cs": false}, {"t": "Top-k", "a": [], "d": "How many of the best-matching chunks are retrieved and given to the model.", "e": "k = 3 sends the three most similar chunks.", "cs": false}, {"t": "Keyword search", "a": ["lexical search"], "d": "Finding documents that contain the same words as the query. Fast and exact, but misses synonyms.", "e": "“ill” does not match “medical leave”.", "cs": false}, {"t": "Hybrid search", "a": [], "d": "Combining keyword search and semantic search, so both exact terms and meaning count.", "e": "Product codes by keyword, questions by meaning.", "cs": false}, {"t": "Re-ranking", "a": ["reranker"], "d": "A second, more careful scoring step that reorders retrieved chunks before they reach the model.", "e": "Retrieve 20 chunks, re-rank, keep the best 4.", "cs": false}, {"t": "Indexing", "a": ["index"], "d": "The one-off preparation step: load documents, chunk them, embed the chunks and store them.", "e": "Index the handbook once; answer many questions.", "cs": false}, {"t": "Metadata", "a": [], "d": "Extra fields stored with each chunk, such as source file, page and date, used for filtering and citations.", "e": "source: handbook.pdf, page: 4", "cs": false}, {"t": "Citation", "a": ["citations", "cite"], "d": "A reference in the answer showing which retrieved chunk supports a claim.", "e": "“12 days of medical leave [1]”", "cs": false}, {"t": "Knowledge base", "a": [], "d": "The collection of documents a RAG system answers from.", "e": "HR handbook, IT policy and FAQ pages.", "cs": false}, {"t": "Staging area", "a": ["staging", "staged"], "d": "The waiting area where you pick which changes go into the next commit.", "e": "git add puts a file in staging.", "cs": false}, {"t": "Branch", "a": ["branches"], "d": "A separate line of work so you can try things without touching the main version.", "e": "main, feature-login", "cs": false}, {"t": "Merge", "a": ["merged"], "d": "Joining the changes from one branch into another.", "e": "git merge feature", "cs": false}, {"t": "Push", "a": ["pushed"], "d": "Sending your commits from your laptop to GitHub.", "e": "git push", "cs": false}, {"t": "Pull", "a": ["pulled"], "d": "Getting the latest commits from GitHub onto your laptop.", "e": "git pull", "cs": false}, {"t": "Clone", "a": ["cloned"], "d": "Downloading a whole repository, with history, from GitHub.", "e": "git clone <url>", "cs": false}, {"t": "Remote", "a": ["origin"], "d": "The online copy of your repository, usually on GitHub, named origin.", "e": "git remote -v", "cs": false}, {"t": ".gitignore", "a": [], "d": "A file listing what Git should never track: secrets, big folders, virtual environments.", "e": ".venv/  .env  chroma_db/", "cs": true}];
+const GLK={};GL.forEach((g,i)=>{[g.t,...g.a].forEach(n=>GLK[n.toLowerCase()]=i)});
+const glist=document.getElementById("glist");
+function glPaint(q){q=(q||"").toLowerCase().trim();glist.innerHTML="";
+  GL.slice().sort((a,b)=>a.t.localeCompare(b.t)).forEach(g=>{if(q&&!(g.t+" "+g.a.join(" ")+" "+g.d).toLowerCase().includes(q))return;
+    const d=document.createElement("div");d.className="gitem";d.id="g-"+g.t.toLowerCase().replace(/[^a-z0-9]+/g,"-");d.innerHTML=`<b>${g.t}</b><p>${g.d}</p><i>${g.e}</i>`;glist.appendChild(d)})}
+glPaint();document.getElementById("gsearch").oninput=e=>glPaint(e.target.value);
+const pop=document.createElement("div");pop.id="pop";pop.setAttribute("role","tooltip");document.body.appendChild(pop);
+let popFor=null;
+function showPop(el,i){const g=GL[i];pop.innerHTML=`<b>${g.t}</b>${g.d}<i>${g.e}</i>`;pop.style.display="block";
+  const r=el.getBoundingClientRect(),pw=Math.min(340,innerWidth-24);let x=r.left+scrollX;if(x+pw>scrollX+innerWidth-12)x=scrollX+innerWidth-12-pw;
+  pop.style.left=Math.max(12,x)+"px";const below=r.bottom+scrollY+8;pop.style.top=below+"px";
+  const ph=pop.offsetHeight;if(r.bottom+8+ph>innerHeight&&r.top-ph-8>0)pop.style.top=(r.top+scrollY-ph-8)+"px";popFor=el}
+function hidePop(){pop.style.display="none";popFor=null}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")hidePop()});
+document.addEventListener("click",e=>{const t=e.target.closest(".term,[data-g]");if(t){const i=+t.dataset.g;if(popFor===t){hidePop()}else showPop(t,i);e.stopPropagation();return}if(!e.target.closest("#pop"))hidePop()},true);
+addEventListener("hashchange",hidePop);
+/* auto-link terms: first mention per section */
+(function(){const names=Object.keys(GLK).sort((a,b)=>b.length-a.length);
+  const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  const re=new RegExp("(^|[^A-Za-z0-9\u2019'-])("+names.map(esc).join("|")+")(?![A-Za-z0-9-])","i");
+  const SKIP=new Set("SCRIPT,STYLE,BUTTON,A,H1,H2,H3,H4,INPUT,TEXTAREA,SVG,NAV,HEADER,SUMMARY,LABEL,OUTPUT,CODE,PRE,SUP,FIGCAPTION,SELECT".split(","));
+  document.querySelectorAll("main section").forEach(sec=>{if(sec.id==="s-glossary")return;const used=new Set();
+    const walker=document.createTreeWalker(sec,NodeFilter.SHOW_TEXT,{acceptNode:n=>{let p=n.parentElement;while(p&&p!==sec){if(SKIP.has(p.tagName.toUpperCase())||p.classList.contains("prompt")||p.classList.contains("fname")||p.classList.contains("outcomes")||p.classList.contains("toolchips")||p.classList.contains("agenda")||p.classList.contains("chipsent")||p.classList.contains("eyebrow")||(p.tagName==="B"&&p.parentElement&&p.parentElement.classList.contains("takeaway"))||p.classList.contains("term")||p.isContentEditable||p.id==="glist")return NodeFilter.FILTER_REJECT;p=p.parentElement}return NodeFilter.FILTER_ACCEPT}});
+    const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+    nodes.forEach(n=>{let node=n;for(let guard=0;guard<6;guard++){const txt=node.nodeValue;const m=txt.match(re);if(!m)break;
+      let idx=m.index+m[1].length;const word=m[2],gi=GLK[word.toLowerCase()];
+      if(GL[gi].cs&&![GL[gi].t,...GL[gi].a].includes(word)){node=node.splitText(idx+word.length);continue}
+      if(used.has(gi)){ // skip this occurrence, continue after it
+        const after=node.splitText(idx+word.length);node=after;continue}
+      used.add(gi);const mid=node.splitText(idx);const rest=mid.splitText(word.length);
+      const ab=document.createElement("span");ab.className="term";ab.tabIndex=0;ab.dataset.g=gi;ab.setAttribute("role","button");ab.setAttribute("aria-label",word+": show definition");ab.textContent=mid.nodeValue;mid.replaceWith(ab);node=rest}})});
+  document.querySelectorAll(".term").forEach(t=>t.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showPop(t,+t.dataset.g)}}));
+  document.querySelectorAll(".term").forEach(t=>{t.addEventListener("mouseenter",()=>showPop(t,+t.dataset.g));t.addEventListener("mouseleave",()=>setTimeout(()=>{if(!pop.matches(":hover"))hidePop()},120))});
+  pop.addEventListener("mouseleave",hidePop);
+})();
+
+
+</script>
+</body>
+</html>
